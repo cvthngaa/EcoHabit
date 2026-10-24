@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
 import {
@@ -17,6 +17,7 @@ import {
 
 @Injectable()
 export class GeminiService {
+  private readonly logger = new Logger(GeminiService.name);
   private dailyTipQuotaCooldownUntil: number | null = null;
 
   constructor(private readonly configService: ConfigService) { }
@@ -35,7 +36,7 @@ export class GeminiService {
     const model = this.getGeminiModel();
 
     if (!apiKey) {
-      console.log('Gemini quiz generation skipped: missing GEMINI_API_KEY');
+      this.logger.warn('Gemini quiz generation skipped: missing GEMINI_API_KEY');
       return [];
     }
 
@@ -60,7 +61,7 @@ export class GeminiService {
     const model = this.getGeminiModel();
 
     if (!apiKey) {
-      console.log('Gemini daily tip skipped: missing GEMINI_API_KEY');
+      this.logger.warn('Gemini daily tip skipped: missing GEMINI_API_KEY');
       return null;
     }
 
@@ -162,15 +163,14 @@ export class GeminiService {
 
         if (canRetry && attempt < GEMINI_MAX_RETRIES) {
           const delayMs = this.resolveRetryDelayMs(error, attempt);
-          console.log(
+          this.logger.warn(
             `${params.retryLabel} on attempt ${attempt}/${GEMINI_MAX_RETRIES}, retrying in ${delayMs}ms:`,
-            this.toLoggableGeminiError(error),
           );
           await this.sleep(delayMs);
           continue;
         }
 
-        console.log(params.failureLabel, this.toLoggableGeminiError(error));
+        this.logger.error(params.failureLabel);
         return null;
       }
     }

@@ -3,6 +3,7 @@ import {
   UnauthorizedException,
   BadRequestException,
   OnModuleDestroy,
+  Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../users/users.service';
@@ -18,6 +19,7 @@ import { UpdateUserProfileDto } from '../users/dto/update-user-profile.dto';
 
 @Injectable()
 export class AuthService implements OnModuleDestroy {
+  private readonly logger = new Logger(AuthService.name);
   private redisClient: Redis;
   private transporter: nodemailer.Transporter;
 
@@ -30,7 +32,7 @@ export class AuthService implements OnModuleDestroy {
     if (redisUrl && redisUrl.startsWith('redis')) {
       this.redisClient = new Redis(redisUrl);
     } else {
-      console.warn(
+      this.logger.warn(
         '[REDIS] REDIS_URL is invalid or missing. Falling back to localhost.',
       );
       this.redisClient = new Redis(); // localhost:6379
@@ -95,7 +97,7 @@ export class AuthService implements OnModuleDestroy {
     const key = `otp:email:${email}`;
     await this.redisClient.set(key, hashedOtp, 'EX', 300); // 300 giây = 5 phút
 
-    console.log(`[DEBUG OTP] Gửi mã OTP ${otp} đến email ${email}`);
+    this.logger.debug(`[OTP] Mã xác thực đã được tạo cho email ${email}`);
 
     this.transporter
       .sendMail({
@@ -307,9 +309,7 @@ export class AuthService implements OnModuleDestroy {
     const key = `otp:email:${email}`;
     await this.redisClient.set(key, hashedOtp, 'EX', 300); // 300 giây = 5 phút
 
-    console.log(
-      `[DEBUG OTP] Gửi mã OTP khôi phục mật khẩu ${otp} đến email ${email}`,
-    );
+    this.logger.debug(`[OTP] Mã khôi phục mật khẩu đã được tạo cho email ${email}`);
 
     this.transporter
       .sendMail({
@@ -370,9 +370,7 @@ export class AuthService implements OnModuleDestroy {
     const key = `otp:email:${email}`;
     await this.redisClient.set(key, hashedOtp, 'EX', 300); // 300 giây = 5 phút
 
-    console.log(
-      `[DEBUG OTP] Gửi mã OTP đổi mật khẩu ${otp} đến email ${email}`,
-    );
+    this.logger.debug(`[OTP] Mã đổi mật khẩu đã được tạo cho email ${email}`);
 
     this.transporter
       .sendMail({

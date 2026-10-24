@@ -6,7 +6,8 @@
 const { Client } = require('pg');
 const { v4: uuidv4 } = require('uuid');
 const bcrypt = require('bcrypt');
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '../.env') });
 
 const client = new Client({
   host: process.env.DB_HOST || 'localhost',

@@ -52,7 +52,6 @@ export async function getNearbyCollectionPoints(
   coordinate: Coordinate,
 ): Promise<CollectionPointItem[]> {
   try {
-    console.log('[locationService] requesting /collection-points with coordinate:', coordinate);
     const response = await api.get<BackendCollectionPoint[]>('/collection-points', {
       params: {
         lat: coordinate.latitude,
@@ -61,23 +60,6 @@ export async function getNearbyCollectionPoints(
       },
     });
     const points = Array.isArray(response.data) ? response.data : [];
-    const invalidCoordinatePoints = points.filter((point) => {
-      const latitude = toCoordinateNumber(point.latitude);
-      const longitude = toCoordinateNumber(point.longitude);
-      return latitude === null || longitude === null;
-    });
-
-    console.log('[locationService] /collection-points response count:', points.length);
-    console.log(
-      '[locationService] invalid coordinate points:',
-      invalidCoordinatePoints.map((point) => ({
-        id: point.id,
-        name: point.name,
-        latitude: point.latitude,
-        longitude: point.longitude,
-        status: point.status,
-      })),
-    );
 
     return points
       .map((point) => ({
@@ -112,11 +94,6 @@ export async function getNearbyCollectionPoints(
       })
       .sort((a, b) => a.distanceKm - b.distanceKm);
   } catch (error: any) {
-    console.log('[locationService] /collection-points request failed');
-    console.log('[locationService] error message:', error?.message);
-    console.log('[locationService] error code:', error?.code);
-    console.log('[locationService] error status:', error?.response?.status);
-    console.log('[locationService] error data:', error?.response?.data);
     throw error;
   }
 }

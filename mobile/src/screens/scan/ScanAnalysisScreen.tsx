@@ -57,7 +57,7 @@ const ScanAnalysisScreen: React.FC = () => {
   const [progress, setProgress] = useState(0);
   const [showManualPicker, setShowManualPicker] = useState(false);
   const [imageSize, setImageSize] = useState({ width: 1, height: 1 });
-  const [imageRotation, setImageRotation] = useState(90);
+  const [imageRotation, setImageRotation] = useState(0);
 
   const resultSlideAnim = useRef(new Animated.Value(400)).current;
 

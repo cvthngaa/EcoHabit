@@ -99,7 +99,6 @@ export class AuthController {
     @Request() req: AuthenticatedRequest,
     @Body() body: SendChangePasswordOtpDto,
   ) {
-    console.log('RECEIVED oldPassword:', body.oldPassword);
     return this.authService.sendChangePasswordOtp(req.user.userId, body.oldPassword);
   }
 
