@@ -1,6 +1,7 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
+import { AppModule } from '../src/app.module';
 
 /**
  * End-to-end smoke tests against the real AppModule.
@@ -17,18 +18,6 @@ describe('EcoHabit API (e2e smoke)', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    process.env.DB_HOST ??= 'localhost';
-    process.env.DB_PORT ??= '5432';
-    process.env.DB_USERNAME ??= 'postgres';
-    process.env.DB_PASSWORD ??= 'change-me';
-    process.env.DB_NAME ??= 'ecohabit';
-    process.env.REDIS_URL ??= 'redis://localhost:6379';
-    process.env.JWT_SECRET ??= 'e2e-test-only-secret';
-
-    // Import after env defaults are in place: AppModule reads config at
-    // module-initialisation time.
-    const { AppModule } = await import('../src/app.module');
-
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
