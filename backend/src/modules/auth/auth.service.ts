@@ -228,7 +228,7 @@ export class AuthService implements OnModuleDestroy {
 
     if (!user) throw new UnauthorizedException('User not found');
 
-    if (user.status === UserStatus.LOCKED) {
+    if (user.status === UserStatus.LOCKED || user.status === UserStatus.BANNED) {
       throw new UnauthorizedException('Tài khoản của bạn đã bị khoá.');
     }
 
@@ -508,7 +508,7 @@ export class AuthService implements OnModuleDestroy {
     }
 
     const user = await this.usersService.findById(userId);
-    if (!user || user.status === UserStatus.LOCKED) {
+    if (!user || user.status === UserStatus.LOCKED || user.status === UserStatus.BANNED) {
       throw new UnauthorizedException('Tài khoản không hợp lệ hoặc đã bị khoá.');
     }
 
