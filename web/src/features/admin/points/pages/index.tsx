@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { Plus } from 'lucide-react';
 import { DataTable, type ColumnDef } from '../../../../shared/components/DataTable';
 import { AdminPageHeader, AdminStatCard, AdminSection, StatusPill } from '../../shared/admin-ui';
 import { SearchFilterBar } from '../../../../shared/components/SearchFilterBar';
 import { usePointRules, usePointTransactions } from '../services/queries';
-import type { PointRule, AdminPointTransaction, PointEventType } from '../services/types';
+import type { PointRule, AdminPointTransaction } from '../services/types';
 import { AdminPointRuleDrawer } from '../components/AdminPointRuleDrawer';
 
 const EVENT_TYPE_LABEL: Record<string, string> = {

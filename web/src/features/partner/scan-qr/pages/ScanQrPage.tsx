@@ -110,11 +110,11 @@ export const ScanQrPage: React.FC = () => {
               } else {
                 toast.error('Mã QR không hợp lệ. Vui lòng quét mã QR cá nhân của người dùng.');
               }
-            } catch (error) {
+            } catch {
               toast.error('Mã QR không đúng định dạng JWT.');
             }
           },
-          (_error) => {
+          () => {
             // ignore errors during scanning
           }
         );

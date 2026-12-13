@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   History, Search, Calendar, User, CheckCircle2,
-  XCircle, Clock, ArrowUpRight, BarChart3,
+  ArrowUpRight,
   RefreshCw, FileText
 } from 'lucide-react';
 import { useGetTransactions } from '../services/use-get-transactions';
