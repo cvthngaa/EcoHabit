@@ -61,7 +61,7 @@ export interface CreateQuizQuestionDto {
   options: { content: string; isCorrect: boolean; sortOrder: number }[];
 }
 
-export interface UpdateQuizQuestionDto extends Partial<CreateQuizQuestionDto> {}
+export type UpdateQuizQuestionDto = Partial<CreateQuizQuestionDto>;
 
 export interface GenerateAdminQuizDto {
   topic: string;

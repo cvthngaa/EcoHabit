@@ -27,13 +27,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('User not found');
     }
 
-    if (user.status === UserStatus.LOCKED) {
+    if (user.status === UserStatus.LOCKED || user.status === UserStatus.BANNED) {
       throw new UnauthorizedException('Tai khoan cua ban da bi khoa.');
     }
 
     return {
       userId: payload.sub,
-      role: payload.role,
+      role: user.role,
       fullName: payload.fullName,
       email: user.email,
     };

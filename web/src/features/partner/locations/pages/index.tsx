@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import {
   Plus, Search, Eye, Pencil, Loader2, X, Check,
   AlertTriangle, CheckCircle2, Phone, MapPin, Info,
-  Shield, Download, SlidersHorizontal, RefreshCw,
+  Shield, SlidersHorizontal, RefreshCw,
   ChevronDown, Package, Recycle, XCircle,
   Map, List, Upload,
 } from 'lucide-react';
