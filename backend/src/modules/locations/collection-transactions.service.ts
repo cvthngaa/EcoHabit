@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException, BadRequestException, Optional, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, MoreThan, DataSource } from 'typeorm';
 import { Redis } from 'ioredis';
@@ -21,7 +21,7 @@ import { ScanUserQrDto } from './dto/scan-user-qr.dto';
 import { AcceptedWasteType } from './entities/accepted-waste-type.entity';
 
 @Injectable()
-export class CollectionTransactionsService implements OnModuleDestroy {
+export class CollectionTransactionsService {
   constructor(
     @InjectRepository(DropoffTransaction)
     private readonly dropoffRepo: Repository<DropoffTransaction>,
@@ -43,10 +43,6 @@ export class CollectionTransactionsService implements OnModuleDestroy {
   }
 
   private redisClient: Redis;
-
-  onModuleDestroy() {
-    this.redisClient.disconnect();
-  }
 
   // ✅ OPTION 3: PARTNER QUÉT MÃ QR CỦA USER
   async scanUserQr(partnerUserId: string, data: ScanUserQrDto) {
