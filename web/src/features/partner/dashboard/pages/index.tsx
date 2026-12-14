@@ -4,14 +4,16 @@ import { useGetDashboardStats } from '../services/use-get-dashboard-stats';
 import { LoadingState } from '../../../../shared/components/LoadingState';
 import { EmptyState } from '../../../../shared/components/EmptyState';
 import { StatCard } from '../../../../shared/components/StatCard';
+import { DataTable } from '../../../../shared/components/DataTable';
 import { WASTE_LABEL } from '../../../../shared/domain';
 import type { WasteType } from '../../../../shared/domain';
 import {
   MapPin, Clock, Award,
-  CheckCircle2, ArrowRight, Activity,
-  Recycle, AlertTriangle, Bell, Ticket,
-  Users, RefreshCw
+  CheckCircle2, ArrowRight, Activity, BarChart3,
+  Recycle, AlertTriangle, Bell, Ticket, Zap,
+  Users, ChevronRight, Filter, RefreshCw
 } from 'lucide-react';
+import { Badge } from '../../../../shared/components/Badge';
 
 type FilterKey = 'today' | 'week' | 'month' | 'year';
 const FILTER_LABELS: Record<FilterKey, string> = {
