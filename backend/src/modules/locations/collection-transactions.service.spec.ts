@@ -15,6 +15,8 @@ import { LocationStatus } from './enums/location-status.enum';
 
 jest.mock('ioredis', () => {
   const mRedis = jest.fn().mockImplementation(() => ({
+    status: 'ready',
+    on: jest.fn(),
     get: jest.fn(),
     set: jest.fn(),
     del: jest.fn(),
@@ -74,6 +76,7 @@ describe('CollectionTransactionsService', () => {
     };
 
     mockRedis = {
+      status: 'ready',
       get: jest.fn(),
       set: jest.fn(),
     };

@@ -13,6 +13,7 @@ import { GeminiService } from '../gemini/gemini.service';
 import { FraudService } from '../fraud/fraud.service';
 import { BadgesService } from '../badges/badges.service';
 import { QuizQuestion } from './entities/quiz-question.entity';
+import { QuizOption } from './entities/quiz-option.entity';
 import { QuizAttempt } from './entities/quiz-attempt.entity';
 import { QuizAttemptAnswer } from './entities/quiz-attempt-answer.entity';
 import { DailyQuizSet } from './entities/daily-quiz-set.entity';
@@ -27,6 +28,25 @@ import {
   DAILY_QUIZ_QUESTION_COUNT,
   POINTS_PER_CORRECT_ANSWER,
 } from './constants/quiz.constants';
+
+interface DailyQuizTopicSummary {
+  id: string;
+  name: string;
+  icon: string;
+  description: string;
+  difficulty: string;
+}
+
+interface QuizAnswerDetail {
+  questionId: string;
+  question: string;
+  options: string[];
+  userAnswer: number;
+  correctAnswer: number;
+  correct: boolean;
+  explanation: string;
+  dbQuestionId: string;
+}
 
 @Injectable()
 export class QuizService {
@@ -81,12 +101,12 @@ export class QuizService {
           date: today,
           count: questions.length,
           questions: questions.map((q) => {
-            const sortedOptions = q.options.sort((a: any, b: any) => a.sortOrder - b.sortOrder);
+            const sortedOptions = q.options.sort((a: QuizOption, b: QuizOption) => a.sortOrder - b.sortOrder);
             return {
               id: q.id,
               question: q.content,
-              options: sortedOptions.map((o: any) => o.content),
-              correctIndex: sortedOptions.findIndex((o: any) => o.isCorrect),
+              options: sortedOptions.map((o: QuizOption) => o.content),
+              correctIndex: sortedOptions.findIndex((o: QuizOption) => o.isCorrect),
               explanation: q.explanation,
             };
           }),
@@ -111,7 +131,7 @@ export class QuizService {
     }
 
     let score = 0;
-    const details: any[] = [];
+    const details: QuizAnswerDetail[] = [];
     let pointsEarned = 0;
 
     const easyPoints = await this.pointsService.getRulePoints('QUIZ_EASY', 10);
@@ -122,11 +142,11 @@ export class QuizService {
       const question = questions[i];
       const userAnswerIndex = answers[i];
 
-      const sortedOptions = question.options.sort((a: any, b: any) => a.sortOrder - b.sortOrder);
-      const correctIndex = sortedOptions.findIndex((o: any) => o.isCorrect);
+      const sortedOptions = question.options.sort((a: QuizOption, b: QuizOption) => a.sortOrder - b.sortOrder);
+      const correctIndex = sortedOptions.findIndex((o: QuizOption) => o.isCorrect);
       const isCorrect = userAnswerIndex === correctIndex;
       const explanation = question.explanation;
-      const optionsList = sortedOptions.map((o: any) => o.content);
+      const optionsList = sortedOptions.map((o: QuizOption) => o.content);
       const contentStr = question.content;
 
       if (isCorrect) {
@@ -256,7 +276,7 @@ export class QuizService {
     return attempt;
   }
 
-  private async getOrGenerateTodaysTopics(today: string): Promise<any[]> {
+  private async getOrGenerateTodaysTopics(today: string): Promise<DailyQuizTopicSummary[]> {
     let sets = await this.dailyQuizSetRepo.find({
       where: { quizDate: today }
     });
@@ -295,11 +315,11 @@ export class QuizService {
     });
   }
 
-  private async getQuestionsForDailyTopic(today: string, topicId: string): Promise<any[]> {
+  private async getQuestionsForDailyTopic(today: string, topicId: string): Promise<QuizQuestion[]> {
     return this.findOrCreateDailyQuizSet(today, topicId);
   }
 
-  private async findOrCreateDailyQuizSet(today: string, topicId: string): Promise<any[]> {
+  private async findOrCreateDailyQuizSet(today: string, topicId: string): Promise<QuizQuestion[]> {
     let set = await this.dailyQuizSetRepo.findOne({
       where: { quizDate: today, topicId },
       relations: ['questions', 'questions.question', 'questions.question.options'],

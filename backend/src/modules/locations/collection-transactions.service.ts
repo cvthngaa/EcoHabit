@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException, BadRequestException, Optional } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, ForbiddenException, BadRequestException, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, MoreThan, DataSource } from 'typeorm';
 import { Redis } from 'ioredis';
@@ -22,6 +22,9 @@ import { AcceptedWasteType } from './entities/accepted-waste-type.entity';
 
 @Injectable()
 export class CollectionTransactionsService {
+  private readonly logger = new Logger(CollectionTransactionsService.name);
+  private redisWarningLogged = false;
+
   constructor(
     @InjectRepository(DropoffTransaction)
     private readonly dropoffRepo: Repository<DropoffTransaction>,
@@ -35,14 +38,27 @@ export class CollectionTransactionsService {
     @Optional() private readonly badgesService: BadgesService,
   ) {
     const redisUrl = process.env.REDIS_URL?.trim();
+    const redisOptions = {
+      retryStrategy: (times: number) => (times > 3 ? null : Math.min(times * 500, 2000)),
+      maxRetriesPerRequest: 1,
+    };
     if (redisUrl && redisUrl.startsWith('redis')) {
-      this.redisClient = new Redis(redisUrl);
+      this.redisClient = new Redis(redisUrl, redisOptions);
     } else {
-      this.redisClient = new Redis(); // localhost:6379
+      this.redisClient = new Redis(redisOptions); // localhost:6379
     }
+    this.redisClient.on('error', (err: Error) => {
+      if (!this.redisWarningLogged) {
+        this.redisWarningLogged = true;
+        this.logger.warn(
+          `Redis unavailable (${err.message}). Falling back to in-memory QR replay protection.`,
+        );
+      }
+    });
   }
 
   private redisClient: Redis;
+  private localUsedTokens = new Set<string>();
 
   // ✅ OPTION 3: PARTNER QUÉT MÃ QR CỦA USER
   async scanUserQr(partnerUserId: string, data: ScanUserQrDto) {
@@ -84,7 +100,19 @@ export class CollectionTransactionsService {
     // 2.5 Chống Replay Attack (Mỗi QR token chỉ được dùng 1 lần)
     const tokenHash = crypto.createHash('sha256').update(data.qrToken).digest('hex');
     const redisKey = `used_qr:${tokenHash}`;
-    const isUsed = await this.redisClient.get(redisKey);
+    let isUsed: string | null = null;
+
+    if (this.localUsedTokens.has(tokenHash)) {
+      isUsed = '1';
+    } else if (this.redisClient && this.redisClient.status === 'ready') {
+      try {
+        isUsed = await Promise.race([
+          this.redisClient.get(redisKey),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 300)),
+        ]);
+      } catch {}
+    }
+
     if (isUsed) {
       await this.fraudService.flagDuplicateQr({
         userId,
@@ -94,8 +122,19 @@ export class CollectionTransactionsService {
       throw new BadRequestException('Mã QR này đã được sử dụng. Vui lòng tạo mã mới.');
     }
 
-    // Lưu vào Redis, hết hạn sau 5 phút (300s)
-    await this.redisClient.set(redisKey, '1', 'EX', 300);
+    // Lưu vào Local Set & Redis
+    this.localUsedTokens.add(tokenHash);
+    const cleanupTimer = setTimeout(() => this.localUsedTokens.delete(tokenHash), 5 * 60 * 1000);
+    cleanupTimer.unref?.();
+
+    if (this.redisClient && this.redisClient.status === 'ready') {
+      try {
+        await Promise.race([
+          this.redisClient.set(redisKey, '1', 'EX', 300),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 300)),
+        ]);
+      } catch {}
+    }
 
     await this.fraudService.checkAbnormalCollectionVolume({
       userId,
@@ -105,7 +144,9 @@ export class CollectionTransactionsService {
       pointsAwarded: data.pointsAwarded,
     });
 
-    // 3. Tạo giao dịch và duyệt ngay lập tức (Vì Partner quét trực tiếp) trong Transaction
+    // 3. Tính toán và kiểm soát trần điểm thưởng (tối đa 100 điểm / lượt nộp rác để tránh gian lận)
+    const pointsAwarded = Math.min(Math.max(0, Number(data.pointsAwarded) || 0), 100);
+
     const saved = await this.dataSource.transaction(async (manager) => {
       const dropoff = manager.create(DropoffTransaction, {
         location: { id: location.id } as any,
@@ -113,7 +154,7 @@ export class CollectionTransactionsService {
         status: DropoffStatus.VERIFIED,
         confirmedAt: new Date(),
         verifiedBy: { id: partnerUserId } as any,
-        pointsAwarded: data.pointsAwarded,
+        pointsAwarded: pointsAwarded,
         quantityValue: data.quantityValue ?? null,
         quantityUnit: data.quantityUnit ?? null,
       });
@@ -125,10 +166,10 @@ export class CollectionTransactionsService {
       const savedTx = await manager.save(DropoffTransaction, dropoff);
 
       // 4. Cộng điểm cho User
-      if (data.pointsAwarded > 0) {
+      if (pointsAwarded > 0) {
         await this.pointsService.addPoint(
           userId,
-          data.pointsAwarded,
+          pointsAwarded,
           PointTransactionType.EARN,
           PointSourceType.DROPOFF_TRANSACTION,
           savedTx.id,

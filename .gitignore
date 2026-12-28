@@ -14,6 +14,7 @@ pnpm-debug.log*
 
 # Build/cache artifacts
 *.tsbuildinfo
+dist/
 __pycache__/
 *.pyc
 
@@ -23,6 +24,7 @@ __pycache__/
 
 # Local Expo state and preview QR files
 /.expo/
+/mobile/.expo/
 /web/public/expo_qr.png
 /web/public/qr.html
 
@@ -49,3 +51,7 @@ runs/
 
 # Local project documents
 /document/
+/docs/**/*.md
+/document/**/*.md
+*.doc
+*.docx

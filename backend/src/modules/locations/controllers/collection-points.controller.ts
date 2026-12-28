@@ -15,6 +15,7 @@ export class CollectionPointsController {
     @Query('lat') lat?: string,
     @Query('lng') lng?: string,
     @Query('radius') radius?: string,
+    @Query('noCache') noCache?: string,
   ) {
     const latitude = lat ? parseFloat(lat) : undefined;
     const longitude = lng ? parseFloat(lng) : undefined;
@@ -24,6 +25,7 @@ export class CollectionPointsController {
       latitude,
       longitude,
       radiusKm,
+      noCache === 'true' || noCache === '1',
     );
   }
 

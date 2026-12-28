@@ -10,6 +10,7 @@ import * as bcrypt from 'bcrypt';
 
 jest.mock('ioredis', () => {
   const mRedis = jest.fn().mockImplementation(() => ({
+    on: jest.fn(),
     get: jest.fn(),
     set: jest.fn(),
     del: jest.fn(),
