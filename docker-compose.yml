@@ -1,24 +1,33 @@
+# EcoHabit — docker-compose.yml (PostgreSQL + Redis cho local dev)
+# Chỉ chạy database + cache, KHÔNG chạy backend / ai-service / mobile.
+# Cách dùng (từ thư mục gốc của repo):
+#   docker compose up -d
+# Dừng: docker compose down (thêm -v để xoá luôn dữ liệu local).
+# Sau đó backend/.env dùng DB_HOST=localhost, DB_PORT=5432,
+# DB_NAME=ecohabit, REDIS_URL=redis://localhost:6379
+# (xem backend/.env.example).
+# POSTGRES_PASSWORD phải trùng với DB_PASSWORD trong backend/.env
+# (mặc định cả hai là change-me — chỉ dùng cho dev local).
+
 services:
-  backend:
-    build: ./backend
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: change-me
+      POSTGRES_DB: ecohabit
     ports:
-      - "3000:3000"
-    env_file:
-      - ./backend/.env
-    depends_on:
-      - ai-service
-    restart: unless-stopped
+      - "5432:5432"
+    volumes:
+      - ecohabit_pgdata:/var/lib/postgresql/data
 
-  web:
-    build: ./web
+  redis:
+    image: redis:7-alpine
     ports:
-      - "5173:80"
-    depends_on:
-      - backend
-    restart: unless-stopped
+      - "6379:6379"
+    volumes:
+      - ecohabit_redisdata:/data
 
-  ai-service:
-    build: ./ai-service
-    ports:
-      - "8000:8000"
-    restart: unless-stopped
+volumes:
+  ecohabit_pgdata:
+  ecohabit_redisdata:
