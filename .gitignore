@@ -14,22 +14,44 @@ pnpm-debug.log*
 
 # Build/cache artifacts
 *.tsbuildinfo
+dist/
+__pycache__/
+*.pyc
 
 # OS / IDE
 .DS_Store
 .vscode/
+
+# Local Expo state and preview QR files
+/.expo/
+/mobile/.expo/
+/web/public/expo_qr.png
+/web/public/qr.html
 
 # Generated ML / training outputs
 runs/
 
 # AI service
 /ai-service/venv/
-/ai-service/__pycache__/
 /ai-service/dataset/
-/ai-service/*.pyc
 /ai-service/*.pt
-/ai-service/.env
-/ai-service/.env.*
 
 # Runtime uploads should live in object storage, not Git/Vercel
 /backend/uploads/
+
+# SQL snapshots containing account data
+/backend/scripts/seed-demo-data.sql
+/backend/scripts/temp_hoakhanh.sql
+
+# Internal reports and screenshots
+/docs/code-quality-review.md
+/docs/eval/security_audit_report.md
+/docs/eval/e2e_test_report.md
+/docs/eval/e2e-screenshots/
+
+# Local project documents
+/document/
+/docs/**/*.md
+/document/**/*.md
+*.doc
+*.docx

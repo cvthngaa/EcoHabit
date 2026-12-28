@@ -13,7 +13,12 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Cho phép EcoHabit truy cập camera để quét mã QR và phân loại rác.",
+        "NSLocationWhenInUseUsageDescription": "Cho phép EcoHabit sử dụng vị trí của bạn để tìm các điểm thu gom rác gần nhất.",
+        "NSPhotoLibraryUsageDescription": "Cho phép EcoHabit truy cập thư viện ảnh để tải lên ảnh rác cần phân loại."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -21,7 +26,15 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "CAMERA",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "READ_MEDIA_IMAGES"
+      ]
     },
     "platforms": [
       "ios",
@@ -39,13 +52,19 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow EcoHabit to access your location to show nearby collection points."
+          "locationWhenInUsePermission": "Cho phép EcoHabit sử dụng vị trí của bạn để tìm các điểm thu gom rác gần nhất."
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow EcoHabit to use your camera to scan QR codes."
+          "cameraPermission": "Cho phép EcoHabit truy cập camera để quét mã QR và phân loại rác."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Cho phép EcoHabit truy cập thư viện ảnh để tải lên hình ảnh rác."
         }
       ],
       "expo-secure-store",

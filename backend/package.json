@@ -22,7 +22,10 @@
     "migration:generate": "npm run typeorm -- migration:generate -d ./src/data-source.ts",
     "migration:run": "npm run typeorm -- migration:run -d ./src/data-source.ts",
     "migration:revert": "npm run typeorm -- migration:revert -d ./src/data-source.ts",
-    "seed": "ts-node -r tsconfig-paths/register src/run-seed.ts"
+    "seed": "node scripts/seed-demo.js",
+    "seed:add": "node scripts/add-demo-data.js",
+    "seed:approve-all": "node scripts/approve-all.js",
+    "quiz:clear": "ts-node -r tsconfig-paths/register scripts/clear-quiz.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

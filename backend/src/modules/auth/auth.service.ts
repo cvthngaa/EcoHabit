@@ -3,6 +3,7 @@ import {
   UnauthorizedException,
   BadRequestException,
   OnModuleDestroy,
+  Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../users/users.service';
@@ -18,6 +19,7 @@ import { UpdateUserProfileDto } from '../users/dto/update-user-profile.dto';
 
 @Injectable()
 export class AuthService implements OnModuleDestroy {
+  private readonly logger = new Logger(AuthService.name);
   private redisClient: Redis;
   private transporter: nodemailer.Transporter;
 
@@ -27,14 +29,21 @@ export class AuthService implements OnModuleDestroy {
     private partnersService: PartnersService,
   ) {
     const redisUrl = process.env.REDIS_URL?.trim();
+    const redisOptions = {
+      retryStrategy: (times: number) => (times > 3 ? null : Math.min(times * 500, 2000)),
+      maxRetriesPerRequest: 1,
+    };
     if (redisUrl && redisUrl.startsWith('redis')) {
-      this.redisClient = new Redis(redisUrl);
+      this.redisClient = new Redis(redisUrl, redisOptions);
     } else {
-      console.warn(
+      this.logger.warn(
         '[REDIS] REDIS_URL is invalid or missing. Falling back to localhost.',
       );
-      this.redisClient = new Redis(); // localhost:6379
+      this.redisClient = new Redis(redisOptions); // localhost:6379
     }
+    this.redisClient.on('error', (err: Error) => {
+      this.logger.warn(`[REDIS] Connection error: ${err.message}`);
+    });
 
     // Setup Nodemailer
     this.transporter = nodemailer.createTransport({
@@ -95,7 +104,7 @@ export class AuthService implements OnModuleDestroy {
     const key = `otp:email:${email}`;
     await this.redisClient.set(key, hashedOtp, 'EX', 300); // 300 giây = 5 phút
 
-    console.log(`[DEBUG OTP] Gửi mã OTP ${otp} đến email ${email}`);
+    this.logger.debug(`[OTP] Mã xác thực đã được tạo cho email ${email}`);
 
     this.transporter
       .sendMail({
@@ -224,9 +233,27 @@ export class AuthService implements OnModuleDestroy {
 
   // LOGIN
   async login(email: string, password: string) {
+    const attemptKey = `login:attempts:${email.toLowerCase().trim()}`;
+
+    if (this.redisClient && this.redisClient.status === 'ready') {
+      try {
+        const attempts = await Promise.race([
+          this.redisClient.get(attemptKey),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 300)),
+        ]);
+        if (attempts && parseInt(attempts, 10) >= 10) {
+          throw new UnauthorizedException('Tài khoản tạm thời bị khóa đăng nhập 15 phút do nhập sai mật khẩu nhiều lần.');
+        }
+      } catch (err) {
+        if (err instanceof UnauthorizedException) throw err;
+      }
+    }
+
     const user = await this.usersService.findByEmail(email);
 
-    if (!user) throw new UnauthorizedException('User not found');
+    if (!user) {
+      throw new UnauthorizedException('Email hoặc mật khẩu không chính xác');
+    }
 
     if (user.status === UserStatus.LOCKED) {
       throw new UnauthorizedException('Tài khoản của bạn đã bị khoá.');
@@ -234,7 +261,23 @@ export class AuthService implements OnModuleDestroy {
 
     const isMatch = await bcrypt.compare(password, user.passwordHash);
 
-    if (!isMatch) throw new UnauthorizedException('Wrong password');
+    if (!isMatch) {
+      if (this.redisClient && this.redisClient.status === 'ready') {
+        try {
+          const count = await this.redisClient.incr(attemptKey);
+          if (count === 1) {
+            await this.redisClient.expire(attemptKey, 15 * 60);
+          }
+        } catch {}
+      }
+      throw new UnauthorizedException('Email hoặc mật khẩu không chính xác');
+    }
+
+    if (this.redisClient && this.redisClient.status === 'ready') {
+      try {
+        await this.redisClient.del(attemptKey);
+      } catch {}
+    }
 
     const payload = {
       sub: user.id,
@@ -261,12 +304,21 @@ export class AuthService implements OnModuleDestroy {
     }
 
     const refreshToken = crypto.randomUUID();
-    await this.redisClient.set(
-      `refresh_token:${refreshToken}`,
-      user.id,
-      'EX',
-      7 * 24 * 60 * 60, // 7 days
-    );
+    if (this.redisClient && this.redisClient.status === 'ready') {
+      try {
+        await Promise.race([
+          this.redisClient.set(
+            `refresh_token:${refreshToken}`,
+            user.id,
+            'EX',
+            7 * 24 * 60 * 60, // 7 days
+          ),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 500)),
+        ]);
+      } catch (err) {
+        this.logger.warn(`Redis store refresh_token failed: ${(err as Error).message}`);
+      }
+    }
 
     return {
       access_token: this.jwtService.sign(payload),
@@ -307,9 +359,7 @@ export class AuthService implements OnModuleDestroy {
     const key = `otp:email:${email}`;
     await this.redisClient.set(key, hashedOtp, 'EX', 300); // 300 giây = 5 phút
 
-    console.log(
-      `[DEBUG OTP] Gửi mã OTP khôi phục mật khẩu ${otp} đến email ${email}`,
-    );
+    this.logger.debug(`[OTP] Mã khôi phục mật khẩu đã được tạo cho email ${email}`);
 
     this.transporter
       .sendMail({
@@ -370,9 +420,7 @@ export class AuthService implements OnModuleDestroy {
     const key = `otp:email:${email}`;
     await this.redisClient.set(key, hashedOtp, 'EX', 300); // 300 giây = 5 phút
 
-    console.log(
-      `[DEBUG OTP] Gửi mã OTP đổi mật khẩu ${otp} đến email ${email}`,
-    );
+    this.logger.debug(`[OTP] Mã đổi mật khẩu đã được tạo cho email ${email}`);
 
     this.transporter
       .sendMail({

@@ -127,7 +127,7 @@ export const ScanQrPage: React.FC = () => {
       isMounted = false;
       clearTimeout(timeout);
       if (html5QrcodeScanner) {
-        html5QrcodeScanner.clear().catch(e => console.log('Failed to clear scanner', e));
+        html5QrcodeScanner.clear().catch(() => {});
       }
     };
   }, [isScannerActive]);

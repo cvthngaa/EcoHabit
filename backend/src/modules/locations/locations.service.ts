@@ -25,6 +25,7 @@ import {
   NominatimSuggestion,
 } from './types/nominatim.types';
 import { WasteType } from '../ai/enums/waste-type.enum';
+import { Redis } from 'ioredis';
 
 @Injectable()
 export class LocationsService {
@@ -40,7 +41,15 @@ export class LocationsService {
     @InjectRepository(AcceptedWasteType)
     private readonly acceptedWasteTypeRepo: Repository<AcceptedWasteType>,
     private readonly partnersService: PartnersService,
-  ) { }
+  ) {
+    try {
+      this.redisClient = process.env.REDIS_URL ? new Redis(process.env.REDIS_URL) : new Redis({ host: 'localhost', port: 6379, lazyConnect: true });
+      this.redisClient.connect().catch(() => {});
+      this.redisClient.on('error', () => {});
+    } catch {}
+  }
+
+  private redisClient: Redis;
 
   private toCoordinateNumber(value?: string | number | null) {
     if (typeof value === 'number' && Number.isFinite(value)) {
@@ -75,6 +84,7 @@ export class LocationsService {
     latitude?: number,
     longitude?: number,
     radiusKm: number = 10,
+    skipCache: boolean = false,
   ) {
     const query = this.locationRepo
       .createQueryBuilder('location')

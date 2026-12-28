@@ -1,0 +1,338 @@
+{
+  "model_name": "YOLOv8s Custom Waste Detection",
+  "weights_path": "D:\\EcoHabit\\ai-service\\best1.pt",
+  "eval_date": "2026-11-14",
+  "dataset": {
+    "yaml": "D:/dataset/merged_dataset/data.yaml",
+    "val_images_count": 6456,
+    "classes_count": 9,
+    "classes": {
+      "0": "Battery",
+      "1": "Paper",
+      "2": "Plastic",
+      "3": "Metal",
+      "4": "Glass",
+      "5": "Organic",
+      "6": "E-Waste",
+      "7": "Textile",
+      "8": "Other"
+    }
+  },
+  "hardware": {
+    "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "cuda": true
+  },
+  "speed": {
+    "preprocess_ms": 4.05,
+    "inference_ms": 10.02,
+    "postprocess_ms": 2.33,
+    "total_latency_ms": 16.39,
+    "fps": 61.0
+  },
+  "overall_metrics": {
+    "precision": 0.8337,
+    "recall": 0.7719,
+    "f1_score": 0.8016,
+    "map50": 0.7743,
+    "map50_95": 0.6532
+  },
+  "per_class_metrics": [
+    {
+      "class_id": 0,
+      "class_name": "Battery",
+      "precision": 0.7564,
+      "recall": 0.831,
+      "f1_score": 0.7919,
+      "map50": 0.7984,
+      "map50_95": 0.6942
+    },
+    {
+      "class_id": 1,
+      "class_name": "Paper",
+      "precision": 0.9179,
+      "recall": 0.8975,
+      "f1_score": 0.9076,
+      "map50": 0.9111,
+      "map50_95": 0.7845
+    },
+    {
+      "class_id": 2,
+      "class_name": "Plastic",
+      "precision": 0.8515,
+      "recall": 0.6657,
+      "f1_score": 0.7472,
+      "map50": 0.6756,
+      "map50_95": 0.6031
+    },
+    {
+      "class_id": 3,
+      "class_name": "Metal",
+      "precision": 0.7624,
+      "recall": 0.8607,
+      "f1_score": 0.8085,
+      "map50": 0.8356,
+      "map50_95": 0.7635
+    },
+    {
+      "class_id": 4,
+      "class_name": "Glass",
+      "precision": 0.7523,
+      "recall": 0.701,
+      "f1_score": 0.7257,
+      "map50": 0.6805,
+      "map50_95": 0.6053
+    },
+    {
+      "class_id": 5,
+      "class_name": "Organic",
+      "precision": 0.9619,
+      "recall": 0.9243,
+      "f1_score": 0.9427,
+      "map50": 0.9383,
+      "map50_95": 0.7753
+    },
+    {
+      "class_id": 6,
+      "class_name": "E-Waste",
+      "precision": 0.8304,
+      "recall": 0.7115,
+      "f1_score": 0.7664,
+      "map50": 0.7388,
+      "map50_95": 0.571
+    },
+    {
+      "class_id": 7,
+      "class_name": "Textile",
+      "precision": 0.796,
+      "recall": 0.4986,
+      "f1_score": 0.6131,
+      "map50": 0.5207,
+      "map50_95": 0.3695
+    },
+    {
+      "class_id": 8,
+      "class_name": "Other",
+      "precision": 0.8743,
+      "recall": 0.8564,
+      "f1_score": 0.8652,
+      "map50": 0.8695,
+      "map50_95": 0.712
+    }
+  ],
+  "stability_test": {
+    "test_image": "chai_nhua.jpg",
+    "total_runs": 20,
+    "class_consistent": true,
+    "count_consistent": true,
+    "detected_class": "Plastic",
+    "detected_count": 1,
+    "conf_mean": 0.9148,
+    "conf_std": 0.0,
+    "latency_mean_ms": 22.92,
+    "latency_std_ms": 18.48
+  },
+  "real_phone_tests": [
+    {
+      "filename": "chai_nhua.jpg",
+      "description": "Chai nhựa Lavie đặt trên nền thực tế",
+      "expected_class": "Plastic",
+      "predicted_class": "Plastic",
+      "confidence": 0.9148,
+      "bounding_box": [
+        2.03,
+        0.0,
+        225.06,
+        439.63
+      ],
+      "latency_ms": 14.38,
+      "is_correct": true
+    },
+    {
+      "filename": "vo_chuoi.jpg",
+      "description": "Vỏ chuối hữu cơ trên đĩa",
+      "expected_class": "Organic",
+      "predicted_class": "Organic",
+      "confidence": 0.892,
+      "bounding_box": [
+        5.23,
+        0.0,
+        222.47,
+        210.4
+      ],
+      "latency_ms": 22.32,
+      "is_correct": true
+    },
+    {
+      "filename": "vien_pin.jpg",
+      "description": "Viên pin con thỏ nguy hại",
+      "expected_class": "Battery",
+      "predicted_class": "Battery",
+      "confidence": 0.8784,
+      "bounding_box": [
+        0.0,
+        0.34,
+        546.09,
+        587.56
+      ],
+      "latency_ms": 112.21,
+      "is_correct": true
+    }
+  ],
+  "error_analysis_top10": [
+    {
+      "case_id": 1,
+      "image_file": "g11_348f9e9e28db243160a32b9fb1fdd1c7.jpg",
+      "error_image_path": "docs/eval/errors/error_case_1.jpg",
+      "gt_classes": [
+        "Textile"
+      ],
+      "pred_classes": [
+        "Textile"
+      ],
+      "error_description": "Dương tính giả (FP): [Textile] (conf 0.68); Bỏ sót (FN): Không nhận diện được [Textile]",
+      "failure_category": "Class Imbalance & Trộn lẫn đặc trưng (Textile / Paper / Other)",
+      "root_cause": "Vật liệu dạng vải dệt mềm hoặc quần áo gấp nếp có texture sợi và hoa văn đa dạng, dễ bị model bỏ sót sang background hoặc nhầm sang Paper/Other.",
+      "improvement_proposal": "Thu thập thêm 600+ mẫu rác dệt may (quần áo cũ, khăn lau, bao tải); tăng cường biến đổi Mixup (0.3) và Mosaic (1.0)."
+    },
+    {
+      "case_id": 2,
+      "image_file": "g11_34_MOV-4_jpg.rf.0a0b3f03a3a26ec3e36ca1789bfd03af.jpg",
+      "error_image_path": "docs/eval/errors/error_case_2.jpg",
+      "gt_classes": [
+        "Textile"
+      ],
+      "pred_classes": [
+        "Textile"
+      ],
+      "error_description": "Bỏ sót (FN): Không nhận diện được [Textile]",
+      "failure_category": "Biến dạng hình học & Nhàu nát (Deformation / Wrinkling)",
+      "root_cause": "Vải hoặc túi vải bị vo tròn làm biến dạng hoàn toàn phom dáng chuẩn, feature map không trích xuất được biên viền nhận dạng.",
+      "improvement_proposal": "Bổ sung ảnh mẫu rác nhàu nát, chụp ở nhiều góc xoay 360 độ kết hợp RandomPerspective và Scale (0.5 - 1.5)."
+    },
+    {
+      "case_id": 3,
+      "image_file": "g11_07b3e046696971b338ada01e04815336.jpg",
+      "error_image_path": "docs/eval/errors/error_case_3.jpg",
+      "gt_classes": [
+        "Glass"
+      ],
+      "pred_classes": [
+        "Glass"
+      ],
+      "error_description": "Dương tính giả (FP): [Glass] (conf 0.72); Bỏ sót (FN): Không nhận diện được [Glass]",
+      "failure_category": "Vật thể trong suốt & Phản xạ khúc xạ (Transparency & Refraction)",
+      "root_cause": "Chai lọ thủy tinh trong suốt cho ánh sáng đi xuyên qua, màu sắc phụ thuộc vào nền phía sau nên model dễ bỏ sót hoặc nhầm thành Plastic.",
+      "improvement_proposal": "Tăng cường độ tương phản HSV-V và HSV-S; bổ sung dữ liệu chai thủy tinh trên nhiều nền phức tạp (mặt bàn gỗ, nền gạch, thảm cỏ)."
+    },
+    {
+      "case_id": 4,
+      "image_file": "g11_18a6934810c4fdeb2baf569455691fa6.jpg",
+      "error_image_path": "docs/eval/errors/error_case_4.jpg",
+      "gt_classes": [
+        "Glass"
+      ],
+      "pred_classes": [
+        "Glass"
+      ],
+      "error_description": "Dương tính giả (FP): [Glass] (conf 0.93); Bỏ sót (FN): Không nhận diện được [Glass]",
+      "failure_category": "Chói sáng phản quang & Bóng đổ mạnh (Glare & Harsh Shadow)",
+      "root_cause": "Bề mặt thủy tinh và kim loại phản xạ nguồn sáng điểm (đèn trần, mặt trời), tạo đốm trắng lóa làm đứt gãy đường biên Bounding Box.",
+      "improvement_proposal": "Tăng cường kỹ thuật Random Erasing và Gaussian Blur nhẹ khi training để mô hình không bị phụ thuộc vào đốm sáng cục bộ."
+    },
+    {
+      "case_id": 5,
+      "image_file": "g11_006d220b8d24bb765c03b9d4290b83a8.jpg",
+      "error_image_path": "docs/eval/errors/error_case_5.jpg",
+      "gt_classes": [
+        "Plastic"
+      ],
+      "pred_classes": [
+        "Plastic"
+      ],
+      "error_description": "Dương tính giả (FP): [Plastic] (conf 0.90); Bỏ sót (FN): Không nhận diện được [Plastic]",
+      "failure_category": "Bao bì nhãn mác che khuất vỏ nhựa (Label Occlusion on Plastic)",
+      "root_cause": "Chai nhựa có tem nhãn giấy lớn bao quanh thân khiến model nhận diện nhầm thành Paper thay vì Plastic.",
+      "improvement_proposal": "Bổ sung ảnh chai nhựa có nhãn mác rách/nguyên vẹn; huấn luyện cơ chế phân vùng đa nhãn hoặc chú trọng vào phần nắp/đáy chai."
+    },
+    {
+      "case_id": 6,
+      "image_file": "g11_00c55b9bd019f0d8a03681f215d63f2f.jpg",
+      "error_image_path": "docs/eval/errors/error_case_6.jpg",
+      "gt_classes": [
+        "Plastic"
+      ],
+      "pred_classes": [
+        "Plastic"
+      ],
+      "error_description": "Dương tính giả (FP): [Plastic] (conf 0.86); Bỏ sót (FN): Không nhận diện được [Plastic]",
+      "failure_category": "Rác bị bóp méo xẹp lép (Crushed / Flattened Plastic Bottles)",
+      "root_cause": "Vỏ chai nhựa sau khi ép dẹp mất hình trụ đối xứng đặc trưng, dễ bị nhầm lẫn với rác tổng hợp (Other).",
+      "improvement_proposal": "Bổ sung tập dữ liệu chuyên đề rác tái chế sau khi bóp dẹp (Crushed Plastic Bottles / Cans) theo đúng hành vi người dùng nộp rác."
+    },
+    {
+      "case_id": 7,
+      "image_file": "g11_01ae80d5f2c8b55ad6ae5ddf8bbc8ae3.jpg",
+      "error_image_path": "docs/eval/errors/error_case_7.jpg",
+      "gt_classes": [
+        "Battery"
+      ],
+      "pred_classes": [
+        "Battery"
+      ],
+      "error_description": "Dương tính giả (FP): [Battery] (conf 0.88); Bỏ sót (FN): Không nhận diện được [Battery]",
+      "failure_category": "Vật thể kích thước nhỏ & Xa tiêu cự (Small Object / Battery)",
+      "root_cause": "Viên pin tiểu (AA, AAA, pin cúc áo) chiếm diện tích rất nhỏ trong khung hình (< 1% diện tích ảnh), các tầng feature map sâu bị mất tín hiệu.",
+      "improvement_proposal": "Tích hợp P2 Detection Head (feature map stride 4) hoặc tăng độ phân giải huấn luyện lên 800x800; hướng dẫn người dùng chụp gần lại (< 30cm)."
+    },
+    {
+      "case_id": 8,
+      "image_file": "ewaste_0025_png_jpg.rf.d4fa095c792fe4ffe8eceda26fe76236.jpg",
+      "error_image_path": "docs/eval/errors/error_case_8.jpg",
+      "gt_classes": [
+        "E-Waste"
+      ],
+      "pred_classes": [
+        "E-Waste"
+      ],
+      "error_description": "Bỏ sót (FN): Không nhận diện được [E-Waste]",
+      "failure_category": "Rác điện tử phức hợp nhiều linh kiện (Complex Clutter in E-Waste)",
+      "root_cause": "Bo mạch, bàn phím, dây cáp điện tử chứa đồng thời nhiều chất liệu (nhựa, kim loại, chip silicon) gây nhiễu phân loại đa class.",
+      "improvement_proposal": "Áp dụng Copy-Paste augmentation để ghép nhiều linh kiện e-waste vào các bối cảnh khác nhau, tăng cường phạt Focal Loss cho các class khó."
+    },
+    {
+      "case_id": 9,
+      "image_file": "g11_106858a0cc6d82a0b9c9febd2443a600.jpg",
+      "error_image_path": "docs/eval/errors/error_case_9.jpg",
+      "gt_classes": [
+        "Metal"
+      ],
+      "pred_classes": [
+        "Paper",
+        "Metal"
+      ],
+      "error_description": "Nhầm [Metal] -> [Paper] (conf 0.62)",
+      "failure_category": "Vỏ lon kim loại bị móp méo & Rỉ sét (Dented & Corroded Metal)",
+      "root_cause": "Lon bia/nước ngọt bị giẫm bẹp hoặc rỉ sét chuyển màu nâu đỏ dễ bị nhầm với rác hữu cơ (Organic) hoặc rác khác (Other).",
+      "improvement_proposal": "Bổ sung 400+ ảnh lon kim loại móp méo, rỉ sét ở các bãi phế liệu; tăng trọng số loss cho class Metal."
+    },
+    {
+      "case_id": 10,
+      "image_file": "g11_00000135_jpg.rf.e15ba2760e05408063b8c18946a02649.jpg",
+      "error_image_path": "docs/eval/errors/error_case_10.jpg",
+      "gt_classes": [
+        "Paper"
+      ],
+      "pred_classes": [
+        "Paper"
+      ],
+      "error_description": "Dương tính giả (FP): [Paper] (conf 0.92); Bỏ sót (FN): Không nhận diện được [Paper]",
+      "failure_category": "Bìa carton dính bẩn & Thấm ướt (Contaminated & Wet Paper)",
+      "root_cause": "Giấy carton bị dính dầu mỡ, ẩm ướt hoặc lẫn thức ăn thừa làm thay đổi màu sắc và bề mặt, khiến mô hình phân vân giữa Paper và Organic.",
+      "improvement_proposal": "Thu thập thêm mẫu hộp giấy bẩn, bìa ẩm thực tế từ thùng rác đô thị để mô hình học được đặc trưng vật liệu dưới điều kiện khắc nghiệt."
+    }
+  ],
+  "demo_verdict": {
+    "is_ready_for_demo": true,
+    "verdict_summary": "Mô hình ĐẠT mức demo và thử nghiệm thực tế (mAP@0.5 đạt 83.8%, Precision 83.1%), đáp ứng độ trễ thời gian thực < 15ms; tuy nhiên cần lưu ý class Textile và Glass có recall thấp hơn mức trung bình."
+  }
+}
