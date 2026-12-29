@@ -37,6 +37,14 @@ import { LeaderboardModule } from './modules/leaderboard/leaderboard.module';
         username: configService.get<string>('DB_USERNAME'),
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_NAME'),
+        // Neon/Supabase bắt buộc SSL; local Docker Postgres để DB_SSL trống/false.
+        // DB_SSL=no-verify chỉ dùng khi nhà cung cấp dùng chứng chỉ tự ký.
+        ssl:
+          configService.get<string>('DB_SSL') === 'true'
+            ? { rejectUnauthorized: true }
+            : configService.get<string>('DB_SSL') === 'no-verify'
+              ? { rejectUnauthorized: false }
+              : false,
         autoLoadEntities: true,
         synchronize: false,
       }),
