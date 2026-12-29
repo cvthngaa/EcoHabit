@@ -24,8 +24,24 @@ export class UsersService {
     return this.userRepository.findOne({ where: { email } });
   }
 
+  async findByEmailWithPassword(email: string) {
+    return this.userRepository
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .where('user.email = :email', { email })
+      .getOne();
+  }
+
   async findById(id: string) {
     return this.userRepository.findOne({ where: { id } });
+  }
+
+  async findByIdWithPassword(id: string) {
+    return this.userRepository
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .where('user.id = :id', { id })
+      .getOne();
   }
 
   async updatePassword(id: string, passwordHash: string) {

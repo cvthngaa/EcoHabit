@@ -1,11 +1,32 @@
 import pytest
 import io
 from PIL import Image
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 from fastapi.testclient import TestClient
+import main
 from main import app, get_mapping, process_results
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def mock_yolo_model_if_missing():
+    if main.model is None:
+        fake_model = MagicMock()
+        fake_model.names = {
+            0: "battery",
+            1: "paper",
+            2: "plastic",
+            3: "metal",
+            4: "glass",
+        }
+        fake_result = MagicMock()
+        fake_result.boxes = []
+        fake_model.return_value = [fake_result]
+        with patch.object(main, "get_model", return_value=fake_model):
+            yield
+    else:
+        yield
 
 # ─── 1. TEST ÁNH XẠ LABEL VỀ 3 NHÓM RÁC ──────────────────────────────────────────
 
@@ -138,3 +159,21 @@ def test_predict_url_invalid_url():
     data = response.json()
     assert data["success"] is False
     assert "Failed to process image from URL" in data["message"]
+
+
+@pytest.mark.parametrize(
+    "blocked_url",
+    [
+        "http://127.0.0.1/secret.jpg",
+        "http://localhost:3000/api/health",
+        "http://169.254.169.254/latest/meta-data/",
+        "file:///etc/passwd",
+    ],
+)
+def test_predict_url_blocks_ssrf(blocked_url):
+    """Kiểm tra chặn URL nội bộ / metadata / scheme nguy hiểm (SSRF)."""
+    response = client.post("/predict-url", json={"imageUrl": blocked_url})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["success"] is False
+    assert "Invalid or blocked image URL" in data["message"]

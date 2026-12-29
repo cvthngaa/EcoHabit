@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -26,6 +27,7 @@ import {
 } from './types/nominatim.types';
 import { WasteType } from '../ai/enums/waste-type.enum';
 import { Redis } from 'ioredis';
+import { RedisService } from '../../common/redis/redis.service';
 
 @Injectable()
 export class LocationsService {
@@ -41,12 +43,11 @@ export class LocationsService {
     @InjectRepository(AcceptedWasteType)
     private readonly acceptedWasteTypeRepo: Repository<AcceptedWasteType>,
     private readonly partnersService: PartnersService,
+    @Optional() private readonly redisService?: RedisService,
   ) {
-    try {
-      this.redisClient = process.env.REDIS_URL ? new Redis(process.env.REDIS_URL) : new Redis({ host: 'localhost', port: 6379, lazyConnect: true });
-      this.redisClient.connect().catch(() => {});
-      this.redisClient.on('error', () => {});
-    } catch {}
+    if (this.redisService) {
+      this.redisClient = this.redisService.client;
+    }
   }
 
   private redisClient: Redis;

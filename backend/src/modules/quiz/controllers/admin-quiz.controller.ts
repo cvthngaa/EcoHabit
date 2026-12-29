@@ -121,7 +121,25 @@ export class AdminQuizController {
 
   @Post('questions/import')
   @ApiOperation({ summary: 'Import câu hỏi từ file Excel/CSV' })
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (_, file, cb) => {
+        const allowed = [
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'application/vnd.ms-excel',
+          'text/csv',
+        ];
+        if (!allowed.includes(file.mimetype)) {
+          return cb(
+            new BadRequestException('Chỉ chấp nhận file Excel (.xlsx, .xls) hoặc CSV'),
+            false,
+          );
+        }
+        cb(null, true);
+      },
+    }),
+  )
   async importQuestions(
     @Request() req: AuthenticatedRequest,
     @UploadedFile() file: Express.Multer.File,

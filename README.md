@@ -70,7 +70,7 @@ Backend cung cấp REST API cho mobile app, kết nối PostgreSQL, Redis, Cloud
 | AI service | FastAPI, Uvicorn, Pillow, Ultralytics YOLO |
 | AI content | Google Gemini API |
 | Web admin/partner | Vite, React 19, TypeScript, React Router, TanStack Query |
-| Deployment | `docker-compose.yml` cho PostgreSQL + Redis (local dev); chưa có Dockerfile |
+| Deployment | `docker-compose.yml` cho PostgreSQL + Redis (local dev), kèm 3 `Dockerfile` (`backend`, `web`, `ai-service`) và GitHub Actions CI (`.github/workflows/ci.yml`) |
 
 Lưu ý: Prompt ban đầu nhắc Prisma, React/Vite và Docker Compose, nhưng repo hiện tại chưa có `prisma/schema.prisma`. Backend đang dùng TypeORM; `web/` đã có source React/Vite và repo đã có `docker-compose.yml` cho PostgreSQL + Redis.
 
@@ -349,12 +349,12 @@ Backend hiện dùng TypeORM với:
 synchronize: false
 ```
 
-Repo có 1 migration khởi tạo `backend/src/migrations/1779180880498-Init.ts` (tạo toàn bộ schema) và seed script `backend/src/run-seed.ts`. Sau khi PostgreSQL + Redis đã chạy và đã tạo `backend/.env`:
+Repo có 1 migration khởi tạo `backend/src/migrations/1779180880498-Init.ts` (tạo toàn bộ schema). Lệnh `npm run seed` chạy `backend/scripts/seed-demo.js` (xóa và tạo mới toàn bộ dữ liệu mẫu — **chỉ dùng dev/local**, đã chặn `NODE_ENV=production`). Sau khi PostgreSQL + Redis đã chạy và đã tạo `backend/.env`:
 
 ```bash
 cd backend
 npm run migration:run   # chạy migration khởi tạo, tạo schema
-npm run seed            # tạo tài khoản demo (chạy lại nhiều lần vẫn an toàn)
+npm run seed            # xóa & tạo mới dữ liệu demo local (KHÔNG chạy trên production)
 ```
 
 Tài khoản demo xem ở mục [Demo Accounts](#demo-accounts).
@@ -407,15 +407,13 @@ TODO: Bổ sung test script nếu dự án cần test mobile.
 
 ### AI service
 
-AI service có file `test_flow.py`:
+AI service có bộ test `pytest` tại `test_ai_service.py` (tự động mock model YOLO khi thiếu `best1.pt`):
 
 ```bash
 cd ai-service
 venv\Scripts\activate
-python test_flow.py
+pytest test_ai_service.py
 ```
-
-TODO: Chưa có test runner chuẩn như `pytest` trong `requirements.txt`.
 
 ## Useful Scripts
 
@@ -454,17 +452,12 @@ python test_flow.py
 
 ## Deployment Guide
 
-Repo hiện đã có `docker-compose.yml` cho PostgreSQL + Redis (local dev), nhưng chưa có Dockerfile, CI/CD config hoặc hướng dẫn deploy production.
+Repo đã có `docker-compose.yml` cho PostgreSQL + Redis (local dev), 3 `Dockerfile` (`backend/`, `web/`, `ai-service/`), và workflow CI tại `.github/workflows/ci.yml`.
 
-Gợi ý các việc cần bổ sung sau:
-
-- Dockerfile cho `backend`.
-- Dockerfile cho `ai-service`.
-- Dockerfile hoặc build guide cho `mobile` nếu cần Expo/EAS.
-- Mở rộng `docker-compose.yml` để chạy cả backend và AI service.
-- Biến môi trường production.
-- Migration/seed production.
-- Hướng dẫn deploy Cloudinary/Gemini keys an toàn.
+Lưu ý khi deploy production:
+- Bắt buộc cấu hình `JWT_SECRET`, `CORS_ORIGINS`, `AI_SERVICE_API_KEY` (nếu mở AI service ra ngoài network private).
+- Đảm bảo có file model `best1.pt` (hoặc cấu hình `MODEL_PATH`) khi chạy `ai-service`.
+- Mở rộng `docker-compose.yml` hoặc Kubernetes/PaaS config cho backend, web và AI service kèm Nginx SPA fallback cho web.
 
 ## Demo Accounts
 

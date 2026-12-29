@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException, ForbiddenException, BadRequestEx
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, MoreThan, DataSource } from 'typeorm';
 import { Redis } from 'ioredis';
+import { RedisService } from '../../common/redis/redis.service';
 import * as crypto from 'crypto';
 import { DropoffTransaction } from './entities/dropoff-transaction.entity';
 import { Location } from './entities/location.entity';
@@ -36,25 +37,11 @@ export class CollectionTransactionsService {
     private readonly jwtService: JwtService,
     private readonly dataSource: DataSource,
     @Optional() private readonly badgesService: BadgesService,
+    @Optional() private readonly redisService?: RedisService,
   ) {
-    const redisUrl = process.env.REDIS_URL?.trim();
-    const redisOptions = {
-      retryStrategy: (times: number) => (times > 3 ? null : Math.min(times * 500, 2000)),
-      maxRetriesPerRequest: 1,
-    };
-    if (redisUrl && redisUrl.startsWith('redis')) {
-      this.redisClient = new Redis(redisUrl, redisOptions);
-    } else {
-      this.redisClient = new Redis(redisOptions); // localhost:6379
+    if (this.redisService) {
+      this.redisClient = this.redisService.client;
     }
-    this.redisClient.on('error', (err: Error) => {
-      if (!this.redisWarningLogged) {
-        this.redisWarningLogged = true;
-        this.logger.warn(
-          `Redis unavailable (${err.message}). Falling back to in-memory QR replay protection.`,
-        );
-      }
-    });
   }
 
   private redisClient: Redis;

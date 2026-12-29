@@ -14,9 +14,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-      secretOrKey:
-        configService.get<string>('JWT_SECRET') ||
-        'dev-only-change-this-secret',
+      secretOrKey: configService.getOrThrow<string>('JWT_SECRET'),
     });
   }
 
@@ -27,8 +25,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('User not found');
     }
 
-    if (user.status === UserStatus.LOCKED) {
-      throw new UnauthorizedException('Tai khoan cua ban da bi khoa.');
+    if (user.status === UserStatus.LOCKED || user.status === UserStatus.BANNED) {
+      throw new UnauthorizedException('Tai khoan cua ban da bi khoa hoac cam.');
     }
 
     return {

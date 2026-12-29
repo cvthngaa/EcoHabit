@@ -10,6 +10,27 @@ jobs:
   backend:
     name: Backend (NestJS)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-test-password
+          POSTGRES_DB: ecohabit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USERNAME: postgres
+      DB_PASSWORD: ci-test-password
+      DB_NAME: ecohabit_test
+      JWT_SECRET: ci-only-test-jwt-secret
     defaults:
       run:
         working-directory: backend
@@ -23,7 +44,9 @@ jobs:
       - run: npm ci
       - run: npx tsc -p tsconfig.build.json --noEmit
       - run: npm run build
+      - run: npm run migration:run
       - run: npm test
+      - run: npm run test:e2e
 
   web:
     name: Web (React + Vite)
@@ -74,8 +97,4 @@ jobs:
       - run: pip install -r requirements.txt pytest httpx
       - run: |
           python -m py_compile main.py test_ai_service.py
-          if [ -f best1.pt ]; then
-            pytest test_ai_service.py
-          else
-            echo "Skipping pytest: best1.pt is gitignored and not present in CI runner."
-          fi
+          pytest test_ai_service.py
