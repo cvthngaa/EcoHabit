@@ -35,6 +35,7 @@ runs/
 /ai-service/venv/
 /ai-service/dataset/
 /ai-service/*.pt
+!/ai-service/best1.pt
 
 # Runtime uploads should live in object storage, not Git/Vercel
 /backend/uploads/
