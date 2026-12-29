@@ -3,6 +3,7 @@ import {
   UnauthorizedException,
   BadRequestException,
   OnModuleDestroy,
+  Optional,
   Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -16,6 +17,7 @@ import { UserRole } from '../users/enums/user-role.enum';
 import { PartnersService } from '../partner/partners.service';
 import { RegisterPartnerDto } from './dto/register-partner.dto';
 import { UpdateUserProfileDto } from '../users/dto/update-user-profile.dto';
+import { RedisService } from '../../common/redis/redis.service';
 
 @Injectable()
 export class AuthService implements OnModuleDestroy {
@@ -27,23 +29,11 @@ export class AuthService implements OnModuleDestroy {
     private usersService: UsersService,
     private jwtService: JwtService,
     private partnersService: PartnersService,
+    @Optional() private readonly redisService?: RedisService,
   ) {
-    const redisUrl = process.env.REDIS_URL?.trim();
-    const redisOptions = {
-      retryStrategy: (times: number) => (times > 3 ? null : Math.min(times * 500, 2000)),
-      maxRetriesPerRequest: 1,
-    };
-    if (redisUrl && redisUrl.startsWith('redis')) {
-      this.redisClient = new Redis(redisUrl, redisOptions);
-    } else {
-      this.logger.warn(
-        '[REDIS] REDIS_URL is invalid or missing. Falling back to localhost.',
-      );
-      this.redisClient = new Redis(redisOptions); // localhost:6379
+    if (this.redisService) {
+      this.redisClient = this.redisService.client;
     }
-    this.redisClient.on('error', (err: Error) => {
-      this.logger.warn(`[REDIS] Connection error: ${err.message}`);
-    });
 
     // Setup Nodemailer
     this.transporter = nodemailer.createTransport({
@@ -56,7 +46,6 @@ export class AuthService implements OnModuleDestroy {
   }
 
   onModuleDestroy() {
-    this.redisClient.disconnect();
     this.transporter.close();
   }
 
