@@ -74,8 +74,4 @@ jobs:
       - run: pip install -r requirements.txt pytest httpx
       - run: |
           python -m py_compile main.py test_ai_service.py
-          if [ -f best1.pt ]; then
-            pytest test_ai_service.py
-          else
-            echo "Skipping pytest: best1.pt is gitignored and not present in CI runner."
-          fi
+          pytest test_ai_service.py

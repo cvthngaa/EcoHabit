@@ -94,15 +94,16 @@ export class AuthService implements OnModuleDestroy {
       );
     }
 
-    // 2. Sinh 6 số ngẫu nhiên
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    // 2. Sinh 6 số ngẫu nhiên an toàn mật mã
+    const otp = crypto.randomInt(100000, 1000000).toString();
 
     // Hash OTP
     const hashedOtp = await bcrypt.hash(otp, 10);
 
-    // Lưu vào Redis
+    // Lưu vào Redis kèm mục đích để không dùng chéo giữa các luồng OTP
     const key = `otp:email:${email}`;
     await this.redisClient.set(key, hashedOtp, 'EX', 300); // 300 giây = 5 phút
+    await this.redisClient.set(`otp:purpose:${email}`, 'register', 'EX', 300);
 
     this.logger.debug(`[OTP] Mã xác thực đã được tạo cho email ${email}`);
 
@@ -161,19 +162,22 @@ export class AuthService implements OnModuleDestroy {
       throw new UnauthorizedException('Mã OTP không chính xác.');
     }
 
-    // Nếu đúng, xoá OTP và attempts
-    await this.redisClient.del(otpKey, attemptKey);
+    // Đọc mục đích OTP (tránh dùng chéo giữa register / reset / change)
+    const purpose = (await this.redisClient.get(`otp:purpose:${email}`)) || 'register';
 
-    // Lưu giấy phép "đã xác thực" với thời hạn 5 phút (300s)
-    await this.redisClient.set(`verified:email:${email}`, 'true', 'EX', 300);
+    // Nếu đúng, xoá OTP, purpose và attempts
+    await this.redisClient.del(otpKey, `otp:purpose:${email}`, attemptKey);
+
+    // Lưu giấy phép "đã xác thực" theo đúng mục đích với thời hạn 5 phút (300s)
+    await this.redisClient.set(`verified:${purpose}:${email}`, 'true', 'EX', 300);
 
     return { message: 'Xác thực OTP thành công.' };
   }
 
   // REGISTER
   async register(email: string, password: string, fullName: string) {
-    // Kiểm tra xem email đã được xác minh chưa
-    const verifiedKey = `verified:email:${email}`;
+    // Kiểm tra xem email đã được xác minh cho luồng đăng ký chưa
+    const verifiedKey = `verified:register:${email}`;
     const isVerified = await this.redisClient.get(verifiedKey);
 
     if (!isVerified) {
@@ -193,13 +197,22 @@ export class AuthService implements OnModuleDestroy {
     // Xoá giấy phép sau khi đăng ký thành công
     await this.redisClient.del(verifiedKey);
 
-    return user;
+    return {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      avatarUrl: user.avatarUrl,
+      dateOfBirth: user.dateOfBirth,
+      role: user.role,
+      status: user.status,
+      pointsBalance: user.pointsBalance,
+    };
   }
 
   //REGISTER PARTNER
   async registerPartner(dto: RegisterPartnerDto) {
     // Kiểm tra OTP
-    const verifiedKey = `verified:email:${dto.email}`;
+    const verifiedKey = `verified:register:${dto.email}`;
     const isVerified = await this.redisClient.get(verifiedKey);
 
     if (!isVerified) {
@@ -249,13 +262,13 @@ export class AuthService implements OnModuleDestroy {
       }
     }
 
-    const user = await this.usersService.findByEmail(email);
+    const user = await this.usersService.findByEmailWithPassword(email);
 
     if (!user) {
       throw new UnauthorizedException('Email hoặc mật khẩu không chính xác');
     }
 
-    if (user.status === UserStatus.LOCKED) {
+    if (user.status === UserStatus.LOCKED || user.status === UserStatus.BANNED) {
       throw new UnauthorizedException('Tài khoản của bạn đã bị khoá.');
     }
 
@@ -304,11 +317,12 @@ export class AuthService implements OnModuleDestroy {
     }
 
     const refreshToken = crypto.randomUUID();
+    const refreshTokenKey = this.getRefreshTokenKey(refreshToken);
     if (this.redisClient && this.redisClient.status === 'ready') {
       try {
         await Promise.race([
           this.redisClient.set(
-            `refresh_token:${refreshToken}`,
+            refreshTokenKey,
             user.id,
             'EX',
             7 * 24 * 60 * 60, // 7 days
@@ -349,15 +363,16 @@ export class AuthService implements OnModuleDestroy {
       );
     }
 
-    // 2. Sinh 6 số ngẫu nhiên
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    // 2. Sinh 6 số ngẫu nhiên an toàn mật mã
+    const otp = crypto.randomInt(100000, 1000000).toString();
 
     // Hash OTP
     const hashedOtp = await bcrypt.hash(otp, 10);
 
-    // Lưu vào Redis (dùng chung prefix để có thể dùng chung hàm verifyOtp)
+    // Lưu vào Redis kèm mục đích khôi phục mật khẩu
     const key = `otp:email:${email}`;
     await this.redisClient.set(key, hashedOtp, 'EX', 300); // 300 giây = 5 phút
+    await this.redisClient.set(`otp:purpose:${email}`, 'reset', 'EX', 300);
 
     this.logger.debug(`[OTP] Mã khôi phục mật khẩu đã được tạo cho email ${email}`);
 
@@ -392,7 +407,7 @@ export class AuthService implements OnModuleDestroy {
 
   // SEND OTP FOR CHANGE PASSWORD
   async sendChangePasswordOtp(userId: string, oldPassword?: string) {
-    const user = await this.usersService.findById(userId);
+    const user = await this.usersService.findByIdWithPassword(userId);
     if (!user) {
       throw new BadRequestException('Không tìm thấy người dùng.');
     }
@@ -410,15 +425,16 @@ export class AuthService implements OnModuleDestroy {
     const email = user.email;
     await this.checkOtpRateLimit(email);
 
-    // Sinh 6 số ngẫu nhiên
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    // Sinh 6 số ngẫu nhiên an toàn mật mã
+    const otp = crypto.randomInt(100000, 1000000).toString();
 
     // Hash OTP
     const hashedOtp = await bcrypt.hash(otp, 10);
 
-    // Lưu vào Redis (dùng chung prefix để có thể dùng chung hàm verifyOtp)
+    // Lưu vào Redis kèm mục đích đổi mật khẩu
     const key = `otp:email:${email}`;
     await this.redisClient.set(key, hashedOtp, 'EX', 300); // 300 giây = 5 phút
+    await this.redisClient.set(`otp:purpose:${email}`, 'change', 'EX', 300);
 
     this.logger.debug(`[OTP] Mã đổi mật khẩu đã được tạo cho email ${email}`);
 
@@ -453,8 +469,8 @@ export class AuthService implements OnModuleDestroy {
 
   // RESET PASSWORD
   async resetPassword(email: string, newPassword: string) {
-    // Kiểm tra xem email đã được xác minh chưa
-    const verifiedKey = `verified:email:${email}`;
+    // Kiểm tra xem email đã được xác minh cho luồng reset chưa
+    const verifiedKey = `verified:reset:${email}`;
     const isVerified = await this.redisClient.get(verifiedKey);
 
     if (!isVerified) {
@@ -513,10 +529,10 @@ export class AuthService implements OnModuleDestroy {
     oldPassword: string,
     newPassword: string,
   ) {
-    const user = await this.usersService.findById(userId);
+    const user = await this.usersService.findByIdWithPassword(userId);
     if (!user) throw new UnauthorizedException('User not found');
 
-    const verifiedKey = `verified:email:${user.email}`;
+    const verifiedKey = `verified:change:${user.email}`;
     const isVerified = await this.redisClient.get(verifiedKey);
 
     if (!isVerified) {
@@ -548,15 +564,35 @@ export class AuthService implements OnModuleDestroy {
     };
   }
 
+  private getRefreshTokenKey(refreshToken: string) {
+    const tokenHash = crypto
+      .createHash('sha256')
+      .update(refreshToken)
+      .digest('hex');
+    return `refresh_token:${tokenHash}`;
+  }
+
   //  REFRESH TOKEN
   async refreshToken(refreshToken: string) {
-    const userId = await this.redisClient.get(`refresh_token:${refreshToken}`);
+    const refreshTokenKey = this.getRefreshTokenKey(refreshToken);
+    let userId: string | null = null;
+    try {
+      userId = await this.redisClient.get(refreshTokenKey);
+    } catch (err) {
+      this.logger.warn(`Redis get refresh_token failed: ${(err as Error).message}`);
+      throw new UnauthorizedException('Không thể xác thực refresh token lúc này.');
+    }
+
     if (!userId) {
       throw new UnauthorizedException('Refresh token không hợp lệ hoặc đã hết hạn.');
     }
 
     const user = await this.usersService.findById(userId);
-    if (!user || user.status === UserStatus.LOCKED) {
+    if (
+      !user ||
+      user.status === UserStatus.LOCKED ||
+      user.status === UserStatus.BANNED
+    ) {
       throw new UnauthorizedException('Tài khoản không hợp lệ hoặc đã bị khoá.');
     }
 
@@ -568,14 +604,20 @@ export class AuthService implements OnModuleDestroy {
     };
 
     // Rotate refresh token
-    await this.redisClient.del(`refresh_token:${refreshToken}`);
     const newRefreshToken = crypto.randomUUID();
-    await this.redisClient.set(
-      `refresh_token:${newRefreshToken}`,
-      user.id,
-      'EX',
-      7 * 24 * 60 * 60, // 7 days
-    );
+    const newRefreshTokenKey = this.getRefreshTokenKey(newRefreshToken);
+    try {
+      await this.redisClient.del(refreshTokenKey);
+      await this.redisClient.set(
+        newRefreshTokenKey,
+        user.id,
+        'EX',
+        7 * 24 * 60 * 60, // 7 days
+      );
+    } catch (err) {
+      this.logger.warn(`Redis rotate refresh_token failed: ${(err as Error).message}`);
+      throw new UnauthorizedException('Không thể làm mới phiên đăng nhập lúc này.');
+    }
 
     return {
       access_token: this.jwtService.sign(payload),
@@ -586,7 +628,7 @@ export class AuthService implements OnModuleDestroy {
   // LOGOUT
   async logout(refreshToken: string) {
     if (refreshToken) {
-      await this.redisClient.del(`refresh_token:${refreshToken}`);
+      await this.redisClient.del(this.getRefreshTokenKey(refreshToken));
     }
     return { message: 'Đăng xuất thành công.' };
   }

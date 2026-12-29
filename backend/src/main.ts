@@ -39,9 +39,16 @@ async function bootstrap() {
   // Prefix chung cho toàn bộ API
   app.setGlobalPrefix('api');
 
-  // Cho phép frontend/mobile gọi sang backend
+  // Cho phép frontend/mobile gọi sang backend theo allowlist env (dev fallback localhost)
+  const corsOriginsEnv = process.env.CORS_ORIGINS?.trim();
+  const allowedOrigins = corsOriginsEnv
+    ? corsOriginsEnv.split(',').map((o) => o.trim()).filter(Boolean)
+    : process.env.NODE_ENV === 'production'
+      ? []
+      : ['http://localhost:5173', 'http://localhost:3000', 'http://localhost:8081'];
+
   app.enableCors({
-    origin: true,
+    origin: allowedOrigins.length > 0 ? allowedOrigins : false,
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     credentials: true,
   });

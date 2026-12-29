@@ -89,11 +89,14 @@ export class AiService {
 
     let aiResponse: any;
 
+    const aiApiKey = this.configService.get<string>('AI_SERVICE_API_KEY')?.trim();
+    const aiAuthHeaders = aiApiKey ? { 'X-AI-Service-Key': aiApiKey } : {};
+
     try {
       const response = await axios.post(
         `${this.aiServiceUrl}/predict-url`,
         { imageUrl },
-        { timeout: 10000 },
+        { timeout: 10000, headers: aiAuthHeaders },
       );
       aiResponse = response.data;
     } catch {
@@ -107,7 +110,7 @@ export class AiService {
           `${this.aiServiceUrl}/predict`,
           form,
           {
-            headers: form.getHeaders(),
+            headers: { ...form.getHeaders(), ...aiAuthHeaders },
             timeout: 10000,
           },
         );

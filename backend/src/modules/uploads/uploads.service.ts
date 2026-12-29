@@ -1,6 +1,7 @@
 // uploads.service.ts
 import { Injectable, Logger } from '@nestjs/common';
 import { v2 as cloudinary } from 'cloudinary';
+import * as fs from 'fs/promises';
 import * as path from 'path';
 
 @Injectable()
@@ -22,6 +23,10 @@ export class UploadsService {
         setTimeout(() => reject(new Error('Cloudinary timeout')), 4000),
       );
       const result: any = await Promise.race([uploadPromise, timeoutPromise]);
+
+      if (file.path) {
+        await fs.unlink(file.path).catch(() => {});
+      }
 
       return {
         url: result.secure_url,

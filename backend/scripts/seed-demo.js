@@ -27,6 +27,10 @@ function daysAgo(days) {
 }
 
 async function seed() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Refusing to run destructive demo seed in production!');
+  }
+
   await client.connect();
   console.log('✅ Đã kết nối database');
 
@@ -56,7 +60,8 @@ async function seed() {
     // ============================================================
     // PASSWORD HASH
     // ============================================================
-    const passwordHash = await bcrypt.hash('Password123!', 10);
+    const demoPassword = process.env.DEMO_PASSWORD || 'Password123!';
+    const passwordHash = await bcrypt.hash(demoPassword, 10);
 
     // ============================================================
     // 1. USERS

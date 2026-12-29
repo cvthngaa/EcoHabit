@@ -40,7 +40,9 @@ describe('AuthService', () => {
 
     usersService = {
       findByEmail: jest.fn(),
+      findByEmailWithPassword: jest.fn(),
       findById: jest.fn(),
+      findByIdWithPassword: jest.fn(),
       create: jest.fn(),
       updatePassword: jest.fn(),
     };
@@ -85,11 +87,12 @@ describe('AuthService', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('phải đăng ký thành công khi email đã xác minh OTP', async () => {
+    it('phải đăng ký thành công khi email đã xác minh OTP và không trả passwordHash', async () => {
       mockRedis.get.mockResolvedValue('true');
       usersService.create!.mockResolvedValue({
         id: 'u-1',
         email: 'test@ecohabit.com',
+        passwordHash: 'should-never-leak',
         fullName: 'Nguyen Van A',
         role: UserRole.USER,
       } as any);
@@ -97,8 +100,9 @@ describe('AuthService', () => {
       const res = await service.register('test@ecohabit.com', '123456', 'Nguyen Van A');
 
       expect(res.id).toBe('u-1');
+      expect((res as any).passwordHash).toBeUndefined();
       expect(usersService.create).toHaveBeenCalled();
-      expect(mockRedis.del).toHaveBeenCalledWith('verified:email:test@ecohabit.com');
+      expect(mockRedis.del).toHaveBeenCalledWith('verified:register:test@ecohabit.com');
     });
   });
 
@@ -111,7 +115,7 @@ describe('AuthService', () => {
     });
 
     it('phải từ chối khi không tìm thấy email người dùng', async () => {
-      usersService.findByEmail!.mockResolvedValue(null);
+      usersService.findByEmailWithPassword!.mockResolvedValue(null);
 
       await expect(service.login('notfound@ecohabit.com', password)).rejects.toThrow(
         UnauthorizedException,
@@ -119,7 +123,7 @@ describe('AuthService', () => {
     });
 
     it('phải từ chối khi nhập sai mật khẩu', async () => {
-      usersService.findByEmail!.mockResolvedValue({
+      usersService.findByEmailWithPassword!.mockResolvedValue({
         id: 'u-1',
         email: 'user@ecohabit.com',
         passwordHash,
@@ -133,7 +137,7 @@ describe('AuthService', () => {
     });
 
     it('phải chặn tài khoản bị khoá (LOCKED)', async () => {
-      usersService.findByEmail!.mockResolvedValue({
+      usersService.findByEmailWithPassword!.mockResolvedValue({
         id: 'u-1',
         email: 'locked@ecohabit.com',
         passwordHash,
@@ -146,8 +150,22 @@ describe('AuthService', () => {
       );
     });
 
+    it('phải chặn tài khoản bị cấm (BANNED)', async () => {
+      usersService.findByEmailWithPassword!.mockResolvedValue({
+        id: 'u-1',
+        email: 'banned@ecohabit.com',
+        passwordHash,
+        status: UserStatus.BANNED,
+        role: UserRole.USER,
+      } as any);
+
+      await expect(service.login('banned@ecohabit.com', password)).rejects.toThrow(
+        'Tài khoản của bạn đã bị khoá.',
+      );
+    });
+
     it('phải đăng nhập thành công với vai trò USER thông thường', async () => {
-      usersService.findByEmail!.mockResolvedValue({
+      usersService.findByEmailWithPassword!.mockResolvedValue({
         id: 'u-1',
         email: 'user@ecohabit.com',
         passwordHash,
@@ -168,7 +186,7 @@ describe('AuthService', () => {
     });
 
     it('phải đăng nhập thành công với vai trò ADMIN', async () => {
-      usersService.findByEmail!.mockResolvedValue({
+      usersService.findByEmailWithPassword!.mockResolvedValue({
         id: 'admin-1',
         email: 'admin@ecohabit.vn',
         passwordHash,
@@ -187,7 +205,7 @@ describe('AuthService', () => {
     });
 
     it('phải chặn PARTNER khi hồ sơ còn đang chờ duyệt (PENDING)', async () => {
-      usersService.findByEmail!.mockResolvedValue({
+      usersService.findByEmailWithPassword!.mockResolvedValue({
         id: 'partner-1',
         email: 'partner@green.com',
         passwordHash,
@@ -205,7 +223,7 @@ describe('AuthService', () => {
     });
 
     it('phải cho phép PARTNER đăng nhập khi đã được APPROVED', async () => {
-      usersService.findByEmail!.mockResolvedValue({
+      usersService.findByEmailWithPassword!.mockResolvedValue({
         id: 'partner-1',
         email: 'partner@green.com',
         passwordHash,
@@ -235,7 +253,7 @@ describe('AuthService', () => {
       );
     });
 
-    it('phải cấp mới access token và rotate refresh token khi token hợp lệ', async () => {
+    it('phải cấp mới access token và rotate refresh token khi token hợp lệ (lưu SHA-256 key)', async () => {
       mockRedis.get.mockResolvedValue('user-uuid-123');
       usersService.findById!.mockResolvedValue({
         id: 'user-uuid-123',
@@ -249,14 +267,18 @@ describe('AuthService', () => {
       expect(res.access_token).toBe('mock-jwt-token');
       expect(res.refresh_token).toBeDefined();
       expect(res.refresh_token).not.toBe('valid-refresh-token');
-      expect(mockRedis.del).toHaveBeenCalledWith('refresh_token:valid-refresh-token');
+      expect(mockRedis.del).toHaveBeenCalledWith(
+        expect.stringMatching(/^refresh_token:[a-f0-9]{64}$/),
+      );
       expect(mockRedis.set).toHaveBeenCalled();
     });
 
-    it('phải xóa refresh token khỏi Redis khi đăng xuất (Logout)', async () => {
+    it('phải xóa refresh token (hash SHA-256) khỏi Redis khi đăng xuất (Logout)', async () => {
       const res = await service.logout('some-token');
 
-      expect(mockRedis.del).toHaveBeenCalledWith('refresh_token:some-token');
+      expect(mockRedis.del).toHaveBeenCalledWith(
+        expect.stringMatching(/^refresh_token:[a-f0-9]{64}$/),
+      );
       expect(res.message).toBe('Đăng xuất thành công.');
     });
   });
@@ -316,14 +338,15 @@ describe('AuthService', () => {
       expect(mockRedis.incr).toHaveBeenCalled();
     });
 
-    it('verifyOtp: xác thực thành công và lưu verified key', async () => {
+    it('verifyOtp: xác thực thành công và lưu verified key theo đúng mục đích', async () => {
       mockRedis.get.mockResolvedValueOnce('0');
       const hash = await bcrypt.hash('123456', 10);
       mockRedis.get.mockResolvedValueOnce(hash);
+      mockRedis.get.mockResolvedValueOnce('register');
 
       const res = await service.verifyOtp('test@ecohabit.com', '123456');
       expect(res.message).toContain('Xác thực OTP thành công');
-      expect(mockRedis.set).toHaveBeenCalledWith('verified:email:test@ecohabit.com', 'true', 'EX', 300);
+      expect(mockRedis.set).toHaveBeenCalledWith('verified:register:test@ecohabit.com', 'true', 'EX', 300);
     });
 
     it('registerPartner: tạo tài khoản đối tác thành công khi email đã xác minh', async () => {
