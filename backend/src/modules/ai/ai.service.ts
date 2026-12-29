@@ -96,7 +96,7 @@ export class AiService {
       const response = await axios.post(
         `${this.aiServiceUrl}/predict-url`,
         { imageUrl },
-        { timeout: 10000, headers: aiAuthHeaders },
+        { timeout: 60000, headers: aiAuthHeaders },
       );
       aiResponse = response.data;
     } catch {
@@ -111,7 +111,7 @@ export class AiService {
           form,
           {
             headers: { ...form.getHeaders(), ...aiAuthHeaders },
-            timeout: 10000,
+            timeout: 60000,
           },
         );
         aiResponse = response.data;
