@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "EcoHabit",
-    "slug": "mobile",
+    "slug": "ecohabit",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -44,7 +44,10 @@
       "web"
     ],
     "extra": {
-      "googleRoutesApiKey": ""
+      "googleRoutesApiKey": "",
+      "eas": {
+        "projectId": "7bf9a433-3d5a-4811-9ee1-50d7f4e1fc1d"
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -74,6 +77,10 @@
     ],
     "runtimeVersion": {
       "policy": "appVersion"
+    },
+    "owner": "cvthngaas-team",
+    "updates": {
+      "url": "https://u.expo.dev/7bf9a433-3d5a-4811-9ee1-50d7f4e1fc1d"
     }
   }
 }
