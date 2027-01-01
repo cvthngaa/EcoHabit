@@ -1,19 +1,15 @@
 import axios from 'axios';
-import Constants from 'expo-constants';
 
-const getLocalIp = () => {
-    const debuggerHost = Constants.expoConfig?.hostUri;
-    if (debuggerHost) {
-        return debuggerHost.split(':')[0];
-    }
-    return 'localhost';
-};
-
-const API_IP = getLocalIp();
+// Production backend (Render). Override for local dev with
+// EXPO_PUBLIC_API_URL=http://<LAN-IP>:3000 in mobile/.env
+const API_ORIGIN =
+    process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '') ||
+    'https://ecohabit-backend-kxy8.onrender.com';
 
 export const api = axios.create({
-    baseURL: `http://${API_IP}:3000/api`,
-    timeout: 10000,
+    baseURL: `${API_ORIGIN}/api`,
+    // Render Free sleeps after ~15 min idle and takes ~1 min to wake.
+    timeout: 70000,
     headers: {
         "Content-Type": "application/json",
     },

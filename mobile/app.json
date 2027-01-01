@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "mobile",
+    "name": "EcoHabit",
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -18,7 +18,8 @@
         "NSCameraUsageDescription": "Cho phép EcoHabit truy cập camera để quét mã QR và phân loại rác.",
         "NSLocationWhenInUseUsageDescription": "Cho phép EcoHabit sử dụng vị trí của bạn để tìm các điểm thu gom rác gần nhất.",
         "NSPhotoLibraryUsageDescription": "Cho phép EcoHabit truy cập thư viện ảnh để tải lên ảnh rác cần phân loại."
-      }
+      },
+      "bundleIdentifier": "com.cvthngaa.ecohabit"
     },
     "android": {
       "adaptiveIcon": {
@@ -34,7 +35,8 @@
         "READ_EXTERNAL_STORAGE",
         "WRITE_EXTERNAL_STORAGE",
         "READ_MEDIA_IMAGES"
-      ]
+      ],
+      "package": "com.cvthngaa.ecohabit"
     },
     "platforms": [
       "ios",
@@ -69,6 +71,9 @@
       ],
       "expo-secure-store",
       "@react-native-community/datetimepicker"
-    ]
+    ],
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
   }
 }
