@@ -51,10 +51,11 @@ export class BadgesService {
         description: badge.description,
         icon: badge.icon,
         conditionType: badge.conditionType,
-        threshold: badge.threshold,
+        threshold: badge.conditions?.length ? badge.conditions.length : badge.threshold,
+        conditions: badge.conditions ?? null,
         isEarned: !!earned,
         earnedAt: earned?.awardedAt?.toISOString() ?? null,
-        progress: progressMap.get(badge.conditionType) ?? 0,
+        progress: this.badgeProgress(badge, progressMap),
       };
     });
   }
@@ -77,8 +78,7 @@ export class BadgesService {
       for (const badge of badges) {
         if (earnedMap.has(badge.id)) continue; // Already earned
 
-        const current = progressMap.get(badge.conditionType) ?? 0;
-        if (current >= badge.threshold) {
+        if (this.isBadgeSatisfied(badge, progressMap)) {
           await this.awardBadge(userId, badge.id);
         }
       }
@@ -104,6 +104,32 @@ export class BadgesService {
     }
   }
 
+
+  /** Huy hiệu kết hợp đủ mọi điều kiện; huy hiệu đơn đạt ngưỡng của nó. */
+  private isBadgeSatisfied(
+    badge: Badge,
+    progressMap: Map<BadgeConditionType, number>,
+  ): boolean {
+    if (badge.conditions?.length) {
+      return badge.conditions.every(
+        (c) => (progressMap.get(c.type) ?? 0) >= c.threshold,
+      );
+    }
+    return (progressMap.get(badge.conditionType) ?? 0) >= badge.threshold;
+  }
+
+  /** Tiến độ huy hiệu kết hợp = số điều kiện đã đạt; huy hiệu đơn = giá trị hiện tại. */
+  private badgeProgress(
+    badge: Badge,
+    progressMap: Map<BadgeConditionType, number>,
+  ): number {
+    if (badge.conditions?.length) {
+      return badge.conditions.filter(
+        (c) => (progressMap.get(c.type) ?? 0) >= c.threshold,
+      ).length;
+    }
+    return progressMap.get(badge.conditionType) ?? 0;
+  }
 
   private async getEarnedMap(userId: string): Promise<Map<string, UserBadge>> {
     const earned = await this.userBadgeRepo.find({
