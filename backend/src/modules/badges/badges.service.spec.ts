@@ -109,5 +109,35 @@ describe('BadgesService', () => {
       ['u-1', 'b-points'],
     );
   });
+  it('evaluateUserBadges: huy hiệu kết hợp chỉ trao khi đủ mọi điều kiện', async () => {
+    badgeRepo.find.mockResolvedValue([
+      {
+        id: 'b-combo',
+        code: 'GREEN_ALL_ROUNDER',
+        conditionType: BadgeConditionType.QUIZ_COMPLETED_COUNT,
+        threshold: 3,
+        conditions: [
+          { type: BadgeConditionType.QUIZ_COMPLETED_COUNT, threshold: 5 },
+          { type: BadgeConditionType.CLASSIFICATION_COUNT, threshold: 10 },
+          { type: BadgeConditionType.DROPOFF_CONFIRMED_COUNT, threshold: 3 },
+        ],
+        isActive: true,
+      },
+    ]);
+    userBadgeRepo.find.mockResolvedValue([]);
+    quizAttemptRepo.count.mockResolvedValue(5);
+    classificationRepo.count.mockResolvedValue(10);
+    dropoffRepo.count.mockResolvedValue(2);
+
+    await service.evaluateUserBadges('u-1');
+    expect(userBadgeRepo.query).not.toHaveBeenCalled();
+
+    dropoffRepo.count.mockResolvedValue(3);
+    await service.evaluateUserBadges('u-1');
+    expect(userBadgeRepo.query).toHaveBeenCalledWith(
+      expect.stringContaining('INSERT INTO user_badges'),
+      ['u-1', 'b-combo'],
+    );
+  });
 });
 
